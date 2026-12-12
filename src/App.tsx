@@ -1,121 +1,142 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
+import { useState, useEffect } from 'react'
 import './App.css'
 
 function App() {
-  const [count, setCount] = useState(0)
+  const [notes, setNotes] = useState(() => {
+    const savedNotes = localStorage.getItem('web-memo-notes')
+
+    if (savedNotes) {
+      return JSON.parse(savedNotes)
+    }
+    return [
+      { id: 1, title: '買い物リスト', content: '牛乳、パン、卵を買う。' },
+      { id: 2, title: 'Reactの学習', content: 'コンポーネントとuseStateについて学ぶ。' },
+      { id: 3, title: 'アプリのアイデア', content: 'Webメモアプリの機能を考える。' },
+    ]
+  })/*  */
+
+  const [selectedNoteId, setSelectedNoteId] = useState<number | null>(null)
+
+  const selectedNote = notes.find(
+    (note) => note.id === selectedNoteId
+  )
+
+  useEffect(() => {
+    localStorage.setItem('web-memo-notes', JSON.stringify(notes))
+  }, [notes])
 
   return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.tsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
+    <div className="app">
+      <aside className='sidebar'>
+        <h1>Web Memo</h1>
+
         <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
+          onClick={() => {
+            const newNote ={
+              id: Date.now(),
+              title: '新しいメモ',
+              content: '',
+            }
+
+            setNotes([...notes, newNote])
+            setSelectedNoteId(newNote.id)
+          }}
         >
-          Count is {count}
+          ＋ 新しいメモ
         </button>
-      </section>
 
-      <div className="ticks"></div>
-
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
+        <nav>
           <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
+            <li>すべてのメモ</li>
+            <li>お気に入り</li>
           </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
+
+          <h3>カテゴリ</h3>
+
           <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
+            <li>仕事</li>
+            <li>学習</li>
+            <li>プライベート</li>
           </ul>
+        </nav>
+      </aside>
+
+      <main className='notes-list'>
+        <div className='notes-header'>
+          <h2>すべてのメモ</h2>
+          <span>3件</span>
+        </div>
+
+        {notes.map((note) => (
+          <div
+            className='note-item'
+            key={note.id}
+            onClick={() => setSelectedNoteId(note.id)}
+          >
+            <h3>{note.title}</h3>
+            <p>{note.content}</p>
+          </div>
+        ))}
+      </main>
+
+      <section className='note-editor'>
+        <div className='editor-header'>
+          <span>メモを編集中</span>
+          <button
+            onClick={() => {
+              if (!selectedNote) return
+
+              setNotes(
+                notes.filter((note) => note.id !== selectedNote.id)
+              )
+
+              setSelectedNoteId(null)
+            }}
+          >
+            削除
+          </button>
+        </div>
+
+        <input
+          type='text'
+          placeholder='タイトルを入力'
+          className='editor-title'
+          value={selectedNote ? selectedNote.title : ''}
+          onChange={(e) => {
+            if (!selectedNote) return
+
+            setNotes(
+              notes.map((note) =>
+                note.id === selectedNote.id
+                  ? { ...note, title: e.target.value}
+                  : note
+              )
+            )
+          }}
+        />
+
+        <textarea
+          placeholder='メモの内容を入力'
+          className='editor-content'
+          value={selectedNote ? selectedNote.content : ''}
+          onChange={(e) => {
+            if (!selectedNote) return
+
+            setNotes(
+              notes.map((note) =>
+                note.id === selectedNote.id
+                  ? { ...note, content: e.target.value }
+                  : note
+              )
+            )
+          }}
+        />
+
+        <div className='editor-footer'>
+          <span>最終更新：未保存</span>
         </div>
       </section>
-
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
+    </div>
   )
 }
 
